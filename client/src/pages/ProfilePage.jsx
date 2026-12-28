@@ -262,10 +262,10 @@ export default function ProfilePage() {
             <input
               type="password"
               required
-              minLength={8}
+              minLength={6}
               value={pw.newPassword}
               onChange={(e) => setPw((p) => ({ ...p, newPassword: e.target.value }))}
-              placeholder="Min 8 chars, 1 uppercase, 1 number"
+              placeholder="Minimum 6 characters"
               className="input"
             />
           </div>

@@ -12,10 +12,14 @@ import {
   FlaskConical,
   KeyRound,
   TrendingUp,
+  Eye,
+  EyeOff,
+  Zap,
+  Globe,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import api, { getErrorMessage } from '../lib/api';
+import api, { getErrorMessage, getApiMode } from '../lib/api';
 
 export default function AuthPage({ initialMode = 'login' }) {
   const [mode, setMode] = useState(initialMode); // login | register | forgot | reset | verify
@@ -29,15 +33,25 @@ export default function AuthPage({ initialMode = 'login' }) {
     newPassword: '',
   });
   const [simulatedInfo, setSimulatedInfo] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const { login, register, refreshMe } = useAuth();
   const navigate = useNavigate();
 
   const update = (k, v) => setForm((prev) => ({ ...prev, [k]: v }));
 
-  const quickFill = (email, password, label) => {
+  const instantDemoLogin = async (email, password, label) => {
     setMode('login');
     setForm((prev) => ({ ...prev, email, password }));
-    toast.success(`${label} credentials filled`);
+    setLoading(true);
+    try {
+      await login(email, password);
+      toast.success(`Signed in as ${label}!`);
+      navigate('/dashboard');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogin = async (e) => {
@@ -256,13 +270,21 @@ export default function AuthPage({ initialMode = 'login' }) {
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       required
                       value={form.password}
                       onChange={(e) => update('password', e.target.value)}
-                      placeholder="••••••••"
-                      className="input pl-10"
+                      placeholder="Enter your password"
+                      className="input pl-10 pr-10"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy-700"
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
                 <button type="submit" disabled={loading} className="btn-primary w-full py-3">
@@ -318,15 +340,26 @@ export default function AuthPage({ initialMode = 'login' }) {
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       required
-                      minLength={8}
+                      minLength={6}
                       value={form.password}
                       onChange={(e) => update('password', e.target.value)}
-                      placeholder="Min 8 chars, 1 uppercase, 1 number"
-                      className="input pl-10"
+                      placeholder="Minimum 6 characters"
+                      className="input pl-10 pr-10"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy-700"
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Any password with 6+ characters works. Starts with $1,000 simulated balance.
+                  </p>
                 </div>
                 <button type="submit" disabled={loading} className="btn-brand w-full py-3">
                   {loading ? 'Creating account...' : 'Open Free Simulated Account'}
@@ -373,10 +406,10 @@ export default function AuthPage({ initialMode = 'login' }) {
                   <input
                     type="password"
                     required
-                    minLength={8}
+                    minLength={6}
                     value={form.newPassword}
                     onChange={(e) => update('newPassword', e.target.value)}
-                    placeholder="Min 8 chars, 1 uppercase, 1 number"
+                    placeholder="Minimum 6 characters"
                     className="input"
                   />
                 </div>
@@ -439,36 +472,45 @@ export default function AuthPage({ initialMode = 'login' }) {
             </div>
           </div>
 
-          {/* Demo Quick-Fill Card */}
-          <div className="mt-5 rounded-2xl border border-slate-200 bg-white/80 p-4">
-            <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              <FlaskConical className="h-3.5 w-3.5 text-brand-600" />
-              Instant Demo Accounts (One-Click Fill)
+          {/* One-Click Instant Demo Sign In Card */}
+          <div className="mt-5 rounded-2xl border border-slate-200 bg-white/90 p-4 shadow-sm">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <Zap className="h-3.5 w-3.5 text-brand-600" />
+                One-Click Instant Sign In
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                <Globe className="h-3 w-3" />
+                {getApiMode() === 'backend' ? 'Live DB' : 'Always-On Demo'}
+              </span>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <button
                 type="button"
-                onClick={() => quickFill('alex@finova.demo', 'Demo@1234', 'Alex Morgan')}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50"
+                disabled={loading}
+                onClick={() => instantDemoLogin('alex@finova.demo', 'Demo@1234', 'Alex Morgan')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs transition hover:border-brand-400 hover:bg-brand-50 disabled:opacity-50"
               >
                 <div className="font-bold text-navy-900">Alex Morgan</div>
-                <div className="text-[10px] text-slate-500">Customer • $43k</div>
+                <div className="text-[10px] text-slate-500">Sign in • $43k</div>
               </button>
               <button
                 type="button"
-                onClick={() => quickFill('maya@finova.demo', 'Demo@1234', 'Maya Patel')}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50"
+                disabled={loading}
+                onClick={() => instantDemoLogin('maya@finova.demo', 'Demo@1234', 'Maya Patel')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs transition hover:border-brand-400 hover:bg-brand-50 disabled:opacity-50"
               >
                 <div className="font-bold text-navy-900">Maya Patel</div>
-                <div className="text-[10px] text-slate-500">Customer • $9.6k</div>
+                <div className="text-[10px] text-slate-500">Sign in • $9.6k</div>
               </button>
               <button
                 type="button"
-                onClick={() => quickFill('admin@finova.demo', 'Admin@1234', 'Admin')}
-                className="rounded-xl border border-navy-200 bg-navy-900 px-3 py-2 text-left text-xs text-white transition hover:bg-navy-800"
+                disabled={loading}
+                onClick={() => instantDemoLogin('admin@finova.demo', 'Admin@1234', 'Admin')}
+                className="rounded-xl border border-navy-200 bg-navy-900 px-3 py-2.5 text-left text-xs text-white transition hover:bg-navy-800 disabled:opacity-50"
               >
                 <div className="font-bold">Admin Console</div>
-                <div className="text-[10px] text-sky-300">Risk & Oversight</div>
+                <div className="text-[10px] text-sky-300">Instant access</div>
               </button>
             </div>
           </div>

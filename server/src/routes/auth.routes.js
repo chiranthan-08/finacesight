@@ -26,9 +26,7 @@ const registerSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.'),
   password: z
     .string()
-    .min(8, 'Password must be at least 8 characters.')
-    .regex(/[A-Z]/, 'Password must include at least one uppercase letter.')
-    .regex(/[0-9]/, 'Password must include at least one number.'),
+    .min(6, 'Password must be at least 6 characters.'),
   phone: z.string().trim().optional().default(''),
 });
 
@@ -270,9 +268,7 @@ router.post(
       token: z.string().min(8, 'Reset token is required.'),
       newPassword: z
         .string()
-        .min(8, 'Password must be at least 8 characters.')
-        .regex(/[A-Z]/, 'Must include an uppercase letter.')
-        .regex(/[0-9]/, 'Must include a number.'),
+        .min(6, 'Password must be at least 6 characters.'),
     });
     const { token, newPassword } = schema.parse(req.body);
     const hash = hashToken(token.trim());
@@ -348,9 +344,7 @@ router.put(
       currentPassword: z.string().min(1),
       newPassword: z
         .string()
-        .min(8, 'New password must be at least 8 characters.')
-        .regex(/[A-Z]/, 'Must include an uppercase letter.')
-        .regex(/[0-9]/, 'Must include a number.'),
+        .min(6, 'New password must be at least 6 characters.'),
     });
     const { currentPassword, newPassword } = schema.parse(req.body);
     const user = await User.findById(req.user._id).select('+passwordHash');
